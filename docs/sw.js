@@ -1,6 +1,6 @@
 // 由 scripts/cache.mjs 根据项目内容生成。只缓存下列同源静态文件。
 const PREFIX='cancan:'+self.registration.scope+':';
-const NAME=PREFIX+'48f134303aeff7';
+const NAME=PREFIX+'615a973542e676';
 const files=[
   "app.js",
   "assets/brand.svg",

@@ -1,0 +1,38 @@
+name: 发布灿灿的工具箱
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v6
+      - name: 更新离线资源清单并检查语法
+        run: |
+          node scripts/cache.mjs
+          find docs -name '*.js' -print0 | xargs -0 -n 1 node --check
+          node -e 'JSON.parse(require("node:fs").readFileSync("docs/manifest.webmanifest"))'
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+      - name: 发布静态网站
+        id: deploy
+        uses: actions/deploy-pages@v5
