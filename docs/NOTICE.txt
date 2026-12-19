@@ -1,0 +1,25 @@
+灿灿的工具箱 · 组件及素材来源
+
+HEIC 解码
+libheif-js 1.19.8，Kiril Vatev 及上游贡献者，LGPL-3.0。使用未经修改的独立 WebAssembly 打包文件，可在 vendor/libheif.js 单独更换。
+https://github.com/catdad-experiments/libheif-js/tree/v1.19.8
+https://registry.npmjs.org/libheif-js/-/libheif-js-1.19.8.tgz
+https://github.com/strukturag/libheif
+https://github.com/strukturag/libde265
+许可原文见 vendor/libheif-js-LICENSE.txt 和 vendor/libheif-LICENSE.txt。
+
+JPEG 编码
+jpeg-js 0.4.4，Adobe Systems Incorporated、Andreas Ritter 及后续贡献者。
+https://github.com/jpeg-js/jpeg-js/tree/v0.4.4
+本项目修改了编码器的输入和输出方式，用于分条编码，原版权声明保留在 vendor/jpeg.js 和 vendor/jpeg-js-LICENSE.txt 内。
+
+PNG 压缩兼容组件
+fflate 0.8.4 的 Zlib 模块，Arjun Barrett，MIT 许可。许可原文见 libs/FFLATE-LICENSE.txt。
+https://github.com/101arrowz/fflate
+支持 CompressionStream 时优先使用浏览器的 deflate。
+
+插画及示例
+海岛背景和四格风景图由 OpenAI 内置图像工具生成，转换为本地 WebP。
+史迪奇形象的静态矢量图为本项目绘制，角色相关权益归原权利人。本项目是个人非官方工具。
+首页示意图和界面装饰不会写入拼图。测试目录的双色 HEIC 来源于旧项目的自制测试文件。
+

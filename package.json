@@ -1,0 +1,16 @@
+{
+  "name": "cancan-toolbox",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cache": "node scripts/cache.mjs",
+    "check": "node scripts/cache.mjs --check",
+    "test": "node tests/acceptance.cjs",
+    "touch": "node tests/touch.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1",
+    "sharp": "0.35.6"
+  }
+}
