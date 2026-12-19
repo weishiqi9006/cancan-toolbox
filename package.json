@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "offline": "node tests/offline.cjs",
+    "serve": "node scripts/serve.mjs",
     "cache": "node scripts/cache.mjs",
     "check": "node scripts/cache.mjs --check",
     "test": "node tests/acceptance.cjs",
@@ -12,5 +15,8 @@
   "devDependencies": {
     "playwright": "1.66.1",
     "sharp": "0.35.6"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2"
   }
 }

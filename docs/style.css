@@ -233,6 +233,12 @@ dialog p{font-size:.94rem;line-height:1.7;color:#54728d;margin-top:8px}
 #options{scroll-margin-top:16px}
 #options .opt{gap:12px}
 #options input[type=range]{width:0;min-width:45px}
+#options .opt>label[for]{min-width:4em}
+#options input[type=range]::-webkit-slider-runnable-track{border-radius:10px;background:linear-gradient(to right,var(--sky) var(--fill),#deecfb var(--fill));height:6px}
+#options input[type=range]::-webkit-slider-thumb{margin-top:-5px}
+#options input[type=range]::-moz-range-track{height:6px;border-radius:10px;background:#deecfb}
+#options input[type=range]::-moz-range-progress{height:6px;border-radius:10px;background:var(--sky)}
+#stage{isolation:isolate}
 #swatches{gap:12px}
 #swatches button,.rainbow{height:27px;width:27px}
 .quality{border-bottom:1px solid var(--line)}

@@ -15,11 +15,12 @@
 
 ## 维护与发布
 
-静态发布目录为 `docs/`，发布到 GitHub Pages。保持账号、仓库名及路径，即可保持分享地址。推送到 `main` 后 GitHub Actions 根据静态文件内容重新生成缓存版本，再上传网站。工作流仅发布 `docs/`，测试文件不进入站点。GitHub 设置中 Pages 的来源应为 GitHub Actions，启用 HTTPS。
+可编辑的源码在 `docs/`，由 GitHub Actions 生成 `dist/` 并发布到 GitHub Pages。保持账号、仓库名及路径，即可保持分享地址。推送到 `main` 后 GitHub Actions 根据静态文件内容重新生成缓存版本，再上传网站。工作流仅发布 `dist/`，测试文件不进入站点。GitHub 设置中 Pages 的来源应为 GitHub Actions，启用 HTTPS。
 
 - `docs/index.html`、`style.css` 与 `app.js` 负责首页、工具入口和离线状态。添加工具时新增专属目录、卡片和页面，在 app.js 的 tools 中注册模块。用相对路径和哈希路由兼容项目子目录。
 - `docs/collage/` 的 editor 与 reorder 管理选图和预览，layout 负责几何计算，decode 和 heif-worker 处理解码，job 和 export-worker 调用 export 分块编码，viewer 负责放大与保存。第三方许可和图像说明见 [来源说明](docs/NOTICE.txt)。
-- `scripts/cache.mjs` 使用 Node.js 22 以上版本。编辑 `scripts/worker.txt` 后执行 `node scripts/cache.mjs` 生成 `docs/sw.js`，不直接编辑生成文件。只有白名单内的静态资源进入缓存。新版本在旧页面全部关闭后接管，或在首页「有可用更新」中手动刷新。
+- 构建环境使用 Node.js 22 以上版本。`scripts/build.mjs` 将界面、样式、排版、保存和主线程编码回退程序打包到同一份 HTML 中，避免脚本链路的多次往返。后台导出任务和 HEIF 解码器为独立同源文件。部署平台不需要任何运行时服务。
+- 编辑 `scripts/worker.txt` 后执行 `node scripts/cache.mjs` 生成开发版 `docs/sw.js`。执行 `npm run build` 会为发布目录重新计算版本并生成 `dist/sw.js`，不直接编辑生成文件。只有白名单内的静态资源进入缓存。新版本在旧页面全部关闭后接管，或在首页「有可用更新」中手动刷新。
 - 故障回退可用 `git revert` 撤销引入问题的提交并推送至 main，保留历史记录。请勿向仓库或发布目录加入用户照片、凭据或私密配置。
 
 ## 复测
@@ -27,14 +28,23 @@
 在仓库目录安装 Node.js 开发依赖后执行测试。运行网站无需 Node.js 或后台。测试使用临时合成图和自制双色 HEIC，输出保存在忽略提交的 test-results 中。
 
 ```sh
-npm install
+npm ci
 npx playwright install webkit
 node scripts/cache.mjs --check
+npm run build
+npm run serve
+```
+
+在第二个终端进入仓库根目录，执行以下命令。
+
+```sh
 node tests/acceptance.cjs chrome
 node tests/acceptance.cjs chrome --high
 node tests/acceptance.cjs edge
 node tests/acceptance.cjs webkit
 node tests/touch.cjs
+node tests/offline.cjs
+node tests/limited.cjs
 ```
 
 本地测试默认指向 4177 端口下的 /cancan-toolbox/，也可将 BASE_URL 设为正式网址。Chrome 和 Edge 测试需要各自的浏览器。自动化触屏和分享测试不能代替 iPhone、安卓及微信实机验证。

@@ -21,7 +21,10 @@ export const dimensions = source => ({
 });
 
 async function heif(file,limit){
-  const worker = new Worker(new URL('./heif-worker.js',import.meta.url));
+  const entry=typeof document==='undefined'
+    ? new URL('./heif-worker.js',import.meta.url)
+    : new URL('./collage/heif-worker.js',document.baseURI);
+  const worker = new Worker(entry);
   let timeout;
   try{
     const result=await new Promise((resolve,reject)=>{

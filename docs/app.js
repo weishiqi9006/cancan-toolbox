@@ -33,7 +33,7 @@ async function route(){
 window.addEventListener('hashchange',route);
 route();
 
-let installer,reg,reloading=false;
+let installer,reg,reloading=false,triedRepair=false;
 let offlineText='离线需要浏览器支持本地缓存，请在系统浏览器中通过 HTTPS 打开。';
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;});
 window.addEventListener('appinstalled',()=>{installer=null;$('install').hidden=true;});
@@ -77,7 +77,9 @@ if(navigator.serviceWorker && window.isSecureContext){
     if(e.data?.type!=='cache')return;
     if(reg?.waiting)return readyUpdate();
     if(e.data.ready)status('可离线使用','拼图程序与 HEIC 解码组件已经缓存。保留此浏览器的网站数据，即可离线打开并拼图。缓存中没有你的照片。');
-    else status('离线资源未齐','当前浏览器尚未缓存全部组件。联网重新打开可再次尝试，在线拼图不受影响。');
+    else if(navigator.onLine&&!triedRepair){
+      triedRepair=true;reg?.active?.postMessage('repair');
+    }else status('离线资源未齐','当前浏览器尚未缓存全部组件。联网重新打开可再次尝试，普通照片仍可拼图。');
   });
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{
     reg=r;

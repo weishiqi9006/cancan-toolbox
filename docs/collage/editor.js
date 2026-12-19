@@ -136,6 +136,7 @@ function update(){
   $('color').parentElement.classList.toggle('chosen',!document.querySelector('[data-color][aria-pressed=true]'));
   for(const key of ['gap','edge','radius']){
     $(key).value=options[key];
+    $(key).style.setProperty('--fill',100*options[key]/Number($(key).max)+'%');
     document.querySelector('output[for="'+key+'"]').textContent=options[key]+'%';
   }
   if(!items.length)return;

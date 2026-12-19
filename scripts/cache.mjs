@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
-const root=fileURLToPath(new URL('../docs/',import.meta.url));
+const root=fileURLToPath(new URL(process.argv.includes('--release')?'../dist/':'../docs/',import.meta.url));
 const files=readdirSync(root,{recursive:true}).map(p=>p.replaceAll('\\','/'))
   .filter(p=>/\.(?:js|css|html|webmanifest|svg|png|webp)$/.test(p)&&p!=='sw.js').sort();
 const template=readFileSync(new URL('./worker.txt',import.meta.url),'utf8');

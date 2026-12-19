@@ -11,4 +11,6 @@ playwright-report/
 samples/
 screens/
 downloads/
+/dist/
+
 

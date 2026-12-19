@@ -4,13 +4,19 @@ export async function exportImage(input,onProgress,signal) {
     return render(input,onProgress,signal);
   };
   if(!globalThis.Worker || !globalThis.OffscreenCanvas || !globalThis.createImageBitmap) return fallback();
-  let worker, onabort;
+  let worker, onabort, watchdog;
   try{
-    worker=new Worker(new URL('./export-worker.js',import.meta.url),{type:'module'});
+    worker=new Worker(new URL('./collage/export-worker.js',document.baseURI),{type:'module'});
     return await new Promise((resolve,reject)=>{
       onabort=()=>reject(new DOMException('已取消','AbortError'));
       signal.addEventListener('abort',onabort,{once:true});
+      const alive=()=>{
+        clearTimeout(watchdog);
+        watchdog=setTimeout(()=>reject(Error('worker timeout')),90000);
+      };
+      alive();
       worker.onmessage=({data})=>{
+        alive();
         if(data.blob)resolve(data.blob);
         else if(data.error)reject(Error(data.error));
         else onProgress(data.rows);
@@ -25,6 +31,7 @@ export async function exportImage(input,onProgress,signal) {
     worker?.terminate();
     return fallback();
   }finally{
+    clearTimeout(watchdog);
     worker?.terminate();
     if(onabort)signal.removeEventListener('abort',onabort);
   }

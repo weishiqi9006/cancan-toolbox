@@ -146,7 +146,7 @@ export function show({blob,plan,preview,items,mobile}){
     record.file=file;
     try{record.shareable=!!navigator.share && !!navigator.canShare?.({files:[file]});}catch{record.shareable=false;}
     $('share').hidden=!record.shareable||apple;
-    $('download').hidden=!wechat&&!apple;
+    $('download').hidden=false;
     $('hold').hidden=wechat||(apple&&!record.shareable);
   }
   box.classList.toggle('alpha',plan.color==='transparent');
