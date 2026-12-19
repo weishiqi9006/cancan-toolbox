@@ -20,15 +20,18 @@ export const dimensions = source => ({
   w:source.naturalWidth || source.width, h:source.naturalHeight || source.height
 });
 
-async function heif(file,limit){
+async function heif(file,limit,signal){
+  if(signal?.aborted)throw new DOMException('已取消','AbortError');
   const entry=typeof document==='undefined'
     ? new URL('./heif-worker.js',import.meta.url)
     : new URL('./collage/heif-worker.js',document.baseURI);
   const worker = new Worker(entry);
-  let timeout;
+  let timeout,stop;
   try{
     const result=await new Promise((resolve,reject)=>{
-      timeout=setTimeout(()=>reject(Error('timeout')),90000);
+      stop=()=>reject(new DOMException('已取消','AbortError'));
+      signal?.addEventListener('abort',stop,{once:true});
+      timeout=setTimeout(()=>reject(Error('heif')),60000);
       worker.onmessage=e=>resolve(e.data);
       worker.onerror=()=>reject(Error('heif'));
       worker.postMessage({file,limit});
@@ -39,7 +42,7 @@ async function heif(file,limit){
     const ctx=surface(result.width,result.height);
     ctx.putImageData(pixels,0,0);
     return ctx.canvas;
-  }finally { clearTimeout(timeout);worker.terminate(); }
+  }finally { clearTimeout(timeout);worker.terminate();signal?.removeEventListener('abort',stop); }
 }
 
 async function asImage(file){
@@ -83,7 +86,7 @@ async function inspect(file) {
   throw Error('format');
 }
 
-export async function decode(file, mobile=false) {
+export async function decode(file, mobile=false, signal) {
   const meta=await inspect(file);
   const limit=mobile ? 52e6 : 106e6;
   if(meta[0]*meta[1]>limit) throw Error('large');
@@ -96,7 +99,7 @@ export async function decode(file, mobile=false) {
     }else source=await asImage(file);
   }catch{
     if(meta!=='heif') throw Error('format');
-    source=await heif(file,mobile ? 25e6 : 55e6);
+    source=await heif(file,mobile ? 25e6 : 55e6,signal);
   }
   const {w,h}=dimensions(source);
   if(!w || !h || w*h>limit || (meta[0]*meta[1] && w*h!==meta[0]*meta[1])){
@@ -105,8 +108,8 @@ export async function decode(file, mobile=false) {
   return source;
 }
 
-export async function prepare(file,mobile,count) {
-  const original=await decode(file,mobile);
+export async function prepare(file,mobile,count,signal) {
+  const original=await decode(file,mobile,signal);
   try{
     const {w,h}=dimensions(original);
     const scale=Math.min(1,(count>40?320:count>12?480:720)/Math.max(w,h));

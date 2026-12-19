@@ -10,7 +10,10 @@ let browser;
   await page.route('**/*',route=>{
     const u=route.request().url();
     if(u===url||u.startsWith('blob:')||u.startsWith('data:'))return route.continue();
-    blocked.push(u);return route.abort();
+    blocked.push(u);
+    // 后台脚本连接迟迟不返回，页面内合成仍应在几秒内启动。
+    if(u.endsWith('/collage/export-worker.js'))return;
+    return route.abort();
   });
   await page.goto(url);
   await page.click('#collageCard');
@@ -19,7 +22,7 @@ let browser;
   await page.setInputFiles('#picker',files);
   await page.waitForSelector('#make:enabled');
   await page.click('#toggle');await page.click('[data-mode=custom]');await page.fill('#cols','3');
-  await page.click('[data-color=transparent]');await page.click('#make');await page.waitForSelector('#viewer[open]');
+  await page.click('[data-color=transparent]');await page.click('#make');await page.waitForSelector('#viewer[open]',{timeout:9000});
   const pending=page.waitForEvent('download');await page.click('#save');
   const result=await (await pending).path();
   const meta=await sharp(result).metadata();
@@ -28,5 +31,6 @@ let browser;
   assert.equal(await alpha(89,250),0);assert.equal(await alpha(90,250),255);
   assert.equal(await alpha(449,250),255);assert.equal(await alpha(450,250),0);
   assert.ok(blocked.some(p=>p.includes('stitch.svg')));
+  assert.ok(blocked.some(p=>p.endsWith('/collage/export-worker.js')));
   console.log('PASS: shell only, no illustrations, no network scripts, no CompressionStream. Centred last row and transparent PNG verified.',blocked.length,'blocked requests');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>await browser?.close());

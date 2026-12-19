@@ -72,11 +72,12 @@ async function add(files,index=-1){
       if(signal.aborted)break;
       progress(Math.floor(100*read/files.length),'正在读取第 '+(read+1)+' / '+files.length+' 张原图');
       try{
-        const item=await prepare(file,mobile,total);
+        const item=await prepare(file,mobile,total,signal);
         if(signal.aborted){disposeItem(item);break;}
         if(index>=0) disposeItem(items.splice(index,1,item)[0]);
         else items.push(item);
       }catch(e){
+        if(signal.aborted)break;
         if(e.message==='large')oversize++;
         else {errors++;lastError=e.message;}
       }

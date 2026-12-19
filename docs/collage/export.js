@@ -62,7 +62,7 @@ export async function render({files,plan,format,mobile,quality='original'},repor
           if(b.top>=y+rows || b.top+H<=y || b.left>=x+cols || b.left+W<=x) continue;
           if(b.y>=y+rows || b.y+b.dh<=y || b.x>=x+cols || b.x+b.dw<=x) continue;
           abort();
-          const src=pinned.get(i)||await decode(files[i],mobile);
+          const src=pinned.get(i)||await decode(files[i],mobile,signal);
           const {w,h}=dimensions(src);
           if(!pinned.has(i) && cachePixels+w*h<=cacheLimit && (b.top+H>y+rows || b.left+W>x+cols)){
             pinned.set(i,src);cachePixels+=w*h;

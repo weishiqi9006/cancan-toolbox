@@ -76,10 +76,12 @@ if(navigator.serviceWorker && window.isSecureContext){
   navigator.serviceWorker.addEventListener('message',e=>{
     if(e.data?.type!=='cache')return;
     if(reg?.waiting)return readyUpdate();
-    if(e.data.ready)status('可离线使用','拼图程序与 HEIC 解码组件已经缓存。保留此浏览器的网站数据，即可离线打开并拼图。缓存中没有你的照片。');
+    if(e.data.ready && e.data.complete!==false)status('可离线使用','拼图程序与 HEIC 解码组件已经缓存。保留此浏览器的网站数据，即可离线打开并拼图。缓存中没有你的照片。');
     else if(navigator.onLine&&!triedRepair){
       triedRepair=true;reg?.active?.postMessage('repair');
-    }else status('离线资源未齐','当前浏览器尚未缓存全部组件。联网重新打开可再次尝试，普通照片仍可拼图。');
+    }else if(e.data.ready)status('可离线使用','拼图及 HEIC 已缓存，部分辅助组件暂时不可用，仍可在本机生成。');
+    else if(e.data.basic)status('普通拼图已缓存','已能离线拼接 JPG、PNG 和 WebP。HEIC 兼容组件尚未缓存，请在网络稳定时重新打开。');
+    else status('离线资源未齐','当前浏览器尚未缓存全部组件。联网重新打开可再次尝试，普通照片仍可拼图。');
   });
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{
     reg=r;

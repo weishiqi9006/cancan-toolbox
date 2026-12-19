@@ -1,6 +1,6 @@
 // 由 scripts/cache.mjs 根据项目内容生成。只缓存下列同源静态文件。
 const PREFIX='cancan:'+self.registration.scope+':';
-const VERSION='ed86ca38ce7de2';
+const VERSION='10047e222c3c1b';
 const NAME=PREFIX+VERSION;
 const files=[
   "app.js",
@@ -33,9 +33,11 @@ const files=[
 ];
 const url=path=>new URL(path,self.registration.scope).href;
 const allow=new Set(files.map(url));
-const shell=files.filter(p=>!p.startsWith('assets/')&&p!=='vendor/libheif.js');
+const packed=!files.includes('app.js');
+const shell=packed?['index.html']:files.filter(p=>!p.startsWith('assets/')&&p!=='vendor/libheif.js');
 const extras=files.filter(p=>!shell.includes(p));
-const required=shell.concat('vendor/libheif.js');
+const required=shell.concat('collage/heif-worker.js','vendor/libheif.js');
+const optional=['collage/export-worker.js','manifest.webmanifest'];
 async function put(cache,p){
   const ctl=new AbortController();
   const timeout=setTimeout(()=>ctl.abort(),p==='vendor/libheif.js'?45000:18000);
@@ -72,7 +74,9 @@ self.addEventListener('message',event=>{
     if(event.data==='repair')await repair();
     const keys=new Set((await cache.keys()).map(req=>req.url));
     const ready=required.every(p=>keys.has(url(p)));
-    event.source?.postMessage({type:'cache',ready});
+    const basic=shell.every(p=>keys.has(url(p)));
+    const complete=optional.every(p=>keys.has(url(p)));
+    event.source?.postMessage({type:'cache',ready,basic,complete});
   })());
 });
 self.addEventListener('fetch',event=>{

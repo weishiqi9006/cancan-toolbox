@@ -14,9 +14,11 @@ export async function exportImage(input,onProgress,signal) {
         clearTimeout(watchdog);
         watchdog=setTimeout(()=>reject(Error('worker timeout')),90000);
       };
-      alive();
+      // 单独限制首次连接时间，导出器已经随首页加载。工作线程一旦就绪，按实际进度延长处理时限。
+      watchdog=setTimeout(()=>reject(Error('worker startup')),2500);
       worker.onmessage=({data})=>{
         alive();
+        if(data.ready)return;
         if(data.blob)resolve(data.blob);
         else if(data.error)reject(Error(data.error));
         else onProgress(data.rows);
@@ -28,6 +30,7 @@ export async function exportImage(input,onProgress,signal) {
     if(signal.aborted)throw error;
     if(error.message==='large')throw error;
     // Some WebViews support canvas on the main thread but not in workers.
+    clearTimeout(watchdog);
     worker?.terminate();
     return fallback();
   }finally{

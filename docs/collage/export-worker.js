@@ -5,3 +5,4 @@ self.onmessage=async ({data})=>{
     self.postMessage({blob});
   }catch(e){self.postMessage({error:e.message||'render'});}
 };
+self.postMessage({ready:true});
