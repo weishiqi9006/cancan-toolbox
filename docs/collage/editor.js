@@ -1,7 +1,7 @@
 import {layout, defaults, budget, drawPhoto, sizeLabel} from './layout.js';
 import {prepare, disposeItem, pause} from './decode.js';
 import {exportImage} from './job.js';
-import {thumbnails} from './reorder.js';
+import {thumbnails, bindDrag} from './reorder.js';
 import {show} from './viewer.js';
 
 const $=id=>document.getElementById(id);
@@ -97,11 +97,24 @@ function refresh(){
   $('count').textContent='已选 '+items.length+' 张';
   $('how').hidden=items.length<2;
   thumbnails(items,i=>{disposeItem(items.splice(i,1)[0]);refresh();},(i,j)=>{
-    items.splice(j,0,items.splice(i,1)[0]);refresh();
+    movePhoto(i,j);
     $('strip').children[j]?.scrollIntoView({block:'nearest',inline:'nearest'});
   },replace);
   if(empty){preview.width=preview.height=1;plan=null;}
-  update();
+  update(true);
+}
+function movePhoto(i,j){
+  items.splice(j,0,items.splice(i,1)[0]);refresh();
+}
+function moveRow(i,j){
+  let start=0;
+  const groups=plan.rowCounts.map(n=>{
+    const group=items.slice(start,start+n);start+=n;return group;
+  });
+  groups.splice(j,0,groups.splice(i,1)[0]);
+  options.rowCounts=groups.map(group=>group.length);
+  items=groups.flat();
+  refresh();
 }
 $('clear').onclick=async()=>{
   if(await ask('清空所有照片？','这只会移除当前拼图中的照片，不会删除相册原图。','清空')){
@@ -120,21 +133,27 @@ function draw(p){
   ctx.imageSmoothingQuality='high';
   items.forEach((item,i)=>drawPhoto(ctx,item.small,p,i));
 }
-function renderRows(){
+function renderRows(force=false){
   const panel=$('rowControls'), controls=$('rowCounts');
   const enabled=options.mode==='rows' && !!items.length;
   panel.hidden=!enabled;
   $('setRows').setAttribute('aria-expanded',String(enabled));
   const counts=enabled?plan.rowCounts:[];
   const key=counts.join(',');
-  if(controls.dataset.counts===key)return;
+  if(!force && controls.dataset.counts===key)return;
   controls.dataset.counts=key;
   controls.replaceChildren();
   let used=0;
   counts.forEach((n,i)=>{
     used+=n;
+    const row=document.createElement('div');row.className='rowGroup';
     const line=document.createElement('div');line.className='rowCount';
     const label=document.createElement('span');label.textContent='第 '+(i+1)+' 行 · '+n+' 张';
+    const handle=document.createElement('button');handle.type='button';handle.className='rowHandle';
+    handle.textContent='移动整行';
+    handle.setAttribute('aria-label','移动第 '+(i+1)+' 行');
+    handle.disabled=counts.length<2;
+    bindDrag(handle,i,moveRow,{container:controls,selector:'.rowGroup',axis:'y',ghost:row});
     const stepper=document.createElement('div');stepper.className='stepper';
     for(const delta of [-1,1]){
       const b=document.createElement('button');b.type='button';
@@ -145,19 +164,29 @@ function renderRows(){
         options.rowCounts=[...plan.rowCounts];
         options.rowCounts[i]+=delta;
         update();
-        const renewed=controls.children[i]?.querySelectorAll('button')[delta<0?0:1];
+        const renewed=controls.children[i]?.querySelectorAll('.stepper button')[delta<0?0:1];
         if(renewed && !renewed.disabled)renewed.focus({preventScroll:true});
       };
       stepper.append(b);
     }
-    line.append(label,stepper);controls.append(line);
+    line.append(label,handle,stepper);row.append(line);
+    const photos=document.createElement('div');photos.className='rowPhotos';
+    for(let index=used-n;index<used;index++){
+      const photo=document.createElement('button');photo.type='button';photo.className='rowPhoto';
+      photo.setAttribute('aria-label','拖动第 '+(index+1)+' 张照片');
+      const img=document.createElement('img');img.src=items[index].thumb;img.alt='';img.draggable=false;
+      const id=document.createElement('span');id.textContent=index+1;
+      photo.append(img,id);photos.append(photo);
+      bindDrag(photo,index,movePhoto,{container:controls,selector:'.rowPhoto'});
+    }
+    row.append(photos);controls.append(row);
   });
 }
 $('setRows').onclick=()=>{
   options.mode=options.mode==='rows'?'auto':'rows';
   update();
 };
-function update(){
+function update(forceRows=false){
   for(const key of ['mode','fit','format','color','quality']){
     document.querySelectorAll('[data-'+key+']').forEach(b=>{
       b.setAttribute('aria-pressed',String(b.dataset[key]===(key==='format'?format:options[key])));
@@ -179,7 +208,7 @@ function update(){
   }
   if(!items.length){renderRows();return;}
   plan=layout(items,options);
-  renderRows();
+  renderRows(forceRows);
   draw(plan);
   const limited=budget(plan,format,mobile,low)<1;
   $('target').classList.toggle('warn',limited);

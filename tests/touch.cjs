@@ -41,7 +41,22 @@ async function test(){
   assert.deepEqual(await rows(),['第 1 行 · 1 张','第 2 行 · 2 张']);
   assert.deepEqual(await sources(),[before[1],before[2],before[0]]);
   assert.match(await page.locator('#target').textContent(),/2 行 · 共 3 张/);
-  console.log('per-row counts and ordered photos passed');
+  await page.locator('#rowControls').evaluate(el=>el.scrollIntoView({block:'center'}));
+  async function moveBetween(from,to){
+    const a=await page.locator(from).boundingBox();
+    const b=await page.locator(to).boundingBox();
+    const ax=a.x+a.width/2,ay=a.y+a.height/2,bx=b.x+b.width/2,by=b.y+b.height/2;
+    await touch('touchStart',[[ax,ay]]);await page.waitForTimeout(490);
+    for(let i=1;i<=10;i++)await touch('touchMove',[[ax+(bx-ax)*i/10,ay+(by-ay)*i/10]]);
+    await page.waitForTimeout(100);await touch('touchEnd',[]);await page.waitForTimeout(120);
+  }
+  await moveBetween('.rowPhoto >> nth=0','.rowPhoto >> nth=2');
+  assert.deepEqual(await sources(),[before[2],before[0],before[1]]);
+  assert.deepEqual(await rows(),['第 1 行 · 1 张','第 2 行 · 2 张']);
+  await moveBetween('.rowHandle >> nth=0','.rowGroup >> nth=1');
+  assert.deepEqual(await sources(),before);
+  assert.deepEqual(await rows(),['第 1 行 · 2 张','第 2 行 · 1 张']);
+  console.log('per-row counts, cross-row photo drag and whole-row drag passed');
   await page.tap('#make');await page.waitForSelector('#viewer[open]');
   const r=await page.locator('#viewport').boundingBox();
   const cy=r.y+r.height/2;

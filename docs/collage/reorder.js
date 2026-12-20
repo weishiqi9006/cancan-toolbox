@@ -34,8 +34,11 @@ export function thumbnails(items,remove,reorder,replace){
   });
 }
 
-function bindDrag(button,index,reorder){
+export function bindDrag(button,index,reorder,{container=strip,selector='',axis='x',ghost:ghostSource=null}={}){
   let drag,timer,frame;
+  const targets=()=>selector?Array.from(container.querySelectorAll(selector)):Array.from(container.children);
+  const clearTargets=()=>targets().forEach(el=>el.classList.remove('destination'));
+  button.oncontextmenu=e=>e.preventDefault();
   button.onpointerdown=e=>{
     if(e.button!==0 || !e.isPrimary || drag)return;
     button.suppress=false;
@@ -46,7 +49,10 @@ function bindDrag(button,index,reorder){
   function lift(){
     if(!drag)return;
     button.suppress=true;
-    drag.ghost=button.parentNode.cloneNode(true);
+    const source=ghostSource || (selector ? button : button.parentNode);
+    const rect=source.getBoundingClientRect();
+    drag.ghost=source.cloneNode(true);
+    drag.ghost.style.width=rect.width+'px';drag.ghost.style.height=rect.height+'px';
     drag.ghost.classList.add('dragging');
     drag.ghost.setAttribute('aria-hidden','true');
     document.body.append(drag.ghost);
@@ -55,17 +61,25 @@ function bindDrag(button,index,reorder){
   }
   function tick(){
     if(!drag?.ghost)return;
-    const {ghost,x,y}=drag,r=strip.getBoundingClientRect();
+    const {ghost,x,y}=drag;
     ghost.style.left=x-ghost.offsetWidth/2+'px';ghost.style.top=y-ghost.offsetHeight/2+'px';
-    if(x>r.right-20)strip.scrollLeft+=6;
-    else if(x<r.left+20)strip.scrollLeft-=6;
+    if(!selector){
+      const r=strip.getBoundingClientRect();
+      if(x>r.right-20)strip.scrollLeft+=6;
+      else if(x<r.left+20)strip.scrollLeft-=6;
+    }else{
+      if(y<60)window.scrollBy(0,-8);
+      else if(y>window.innerHeight-65)window.scrollBy(0,8);
+    }
+    const candidates=targets();
     let best=Infinity;
-    for(let j=0;j<strip.children.length;j++){
-      const el=strip.children[j],t=el.getBoundingClientRect(),dist=Math.abs(t.left+t.width/2-x);
+    candidates.forEach((el,j)=>{
+      const t=el.getBoundingClientRect(),dx=x-(t.left+t.width/2),dy=y-(t.top+t.height/2);
+      const dist=axis==='y'?Math.abs(dy):selector?Math.hypot(dx,dy):Math.abs(dx);
       if(dist<best){best=dist;drag.target=j;}
       el.classList.remove('destination');
-    }
-    strip.children[drag.target].classList.add('destination');
+    });
+    candidates[drag.target]?.classList.add('destination');
     frame=requestAnimationFrame(tick);
   }
   button.onpointermove=e=>{
@@ -77,7 +91,7 @@ function bindDrag(button,index,reorder){
       if(e.pointerType==='mouse'){lift();return;}
       button.suppress=true;
     }
-    if(button.suppress)strip.scrollLeft=drag.scroll+drag.startX-e.clientX;
+    if(button.suppress && !selector)strip.scrollLeft=drag.scroll+drag.startX-e.clientX;
   };
   button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
     if(!drag||drag.id!==e.pointerId)return;
@@ -85,7 +99,7 @@ function bindDrag(button,index,reorder){
     const {ghost,target}=drag;drag=null;
     if(!ghost)return;
     ghost.remove();
-    strip.children[target]?.classList.remove('destination');
+    clearTargets();
     if(e.type==='pointerup'&&target!==index)reorder(index,target);
   };
 }

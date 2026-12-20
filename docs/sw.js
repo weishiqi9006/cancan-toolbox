@@ -1,6 +1,6 @@
 // 由 scripts/cache.mjs 根据项目内容生成。只缓存下列同源静态文件。
 const PREFIX='cancan:'+self.registration.scope+':';
-const VERSION='46bc725aba8c6f';
+const VERSION='72a428c2b9086b';
 const NAME=PREFIX+VERSION;
 const files=[
   "app.js",

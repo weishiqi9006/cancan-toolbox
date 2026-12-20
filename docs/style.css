@@ -366,3 +366,13 @@ dialog p{font-size:.94rem;line-height:1.7;color:#54728d;margin-top:8px}
 .rowCount{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 0}
 .rowCount .stepper button{min-width:44px;min-height:44px}
 #modes button:last-child{grid-column:auto}
+
+.rowGroup{border-top:1px solid #d9eaf8;padding:5px 0 8px}
+.rowHandle,.rowPhoto{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.rowHandle{min-height:44px;padding:0 8px;color:#125693;border-radius:8px}
+.rowPhotos{display:flex;flex-wrap:wrap;gap:6px}
+.rowPhoto{position:relative;overflow:hidden;width:48px;height:48px;border-radius:8px;background:#e0edf7;flex:none;padding:0}
+.rowPhoto img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.rowPhoto span{position:absolute;left:2px;bottom:2px;padding:1px 4px;background:#000a;color:white;border-radius:4px}
+.rowPhoto.destination,.rowGroup.destination{outline:2px solid #3385ec;outline-offset:2px}
+.rowGroup.dragging{background:#f4faff;border-radius:10px}
