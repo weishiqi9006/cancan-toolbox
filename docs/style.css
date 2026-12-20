@@ -376,3 +376,10 @@ dialog p{font-size:.94rem;line-height:1.7;color:#54728d;margin-top:8px}
 .rowPhoto span{position:absolute;left:2px;bottom:2px;padding:1px 4px;background:#000a;color:white;border-radius:4px}
 .rowPhoto.destination,.rowGroup.destination{outline:2px solid #3385ec;outline-offset:2px}
 .rowGroup.dragging{background:#f4faff;border-radius:10px}
+
+/* The transparent controls follow the drawn collage, not its padded stage. */
+#previewTargets{position:absolute;pointer-events:none}
+.previewTarget{position:absolute;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:grab;background:transparent;border:0;padding:0}
+.previewTarget.destination,.previewTarget:focus-visible{box-shadow:inset 0 0 0 3px var(--sky)}
+.previewGhost{object-fit:contain;background:#f4faff;border-radius:6px}
+.stage #expand{z-index:1}

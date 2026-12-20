@@ -34,7 +34,7 @@ export function thumbnails(items,remove,reorder,replace){
   });
 }
 
-export function bindDrag(button,index,reorder,{container=strip,selector='',axis='x',ghost:ghostSource=null}={}){
+export function bindDrag(button,index,reorder,{container=strip,selector='',axis='x',ghost:ghostSource=null,makeGhost=null,dropWithin=false,passVertical=false}={}){
   let drag,timer,frame;
   const targets=()=>selector?Array.from(container.querySelectorAll(selector)):Array.from(container.children);
   const clearTargets=()=>targets().forEach(el=>el.classList.remove('destination'));
@@ -51,7 +51,7 @@ export function bindDrag(button,index,reorder,{container=strip,selector='',axis=
     button.suppress=true;
     const source=ghostSource || (selector ? button : button.parentNode);
     const rect=source.getBoundingClientRect();
-    drag.ghost=source.cloneNode(true);
+    drag.ghost=makeGhost?makeGhost():source.cloneNode(true);
     drag.ghost.style.width=rect.width+'px';drag.ghost.style.height=rect.height+'px';
     drag.ghost.classList.add('dragging');
     drag.ghost.setAttribute('aria-hidden','true');
@@ -84,6 +84,7 @@ export function bindDrag(button,index,reorder,{container=strip,selector='',axis=
   }
   button.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return;
+    const prevY=drag.y;
     drag.x=e.clientX;drag.y=e.clientY;
     if(drag.ghost)return;
     if(Math.hypot(drag.x-drag.startX,drag.y-drag.startY)>6){
@@ -92,6 +93,7 @@ export function bindDrag(button,index,reorder,{container=strip,selector='',axis=
       button.suppress=true;
     }
     if(button.suppress && !selector)strip.scrollLeft=drag.scroll+drag.startX-e.clientX;
+    else if(button.suppress && passVertical)window.scrollBy(0,prevY-e.clientY);
   };
   button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
     if(!drag||drag.id!==e.pointerId)return;
@@ -100,6 +102,8 @@ export function bindDrag(button,index,reorder,{container=strip,selector='',axis=
     if(!ghost)return;
     ghost.remove();
     clearTargets();
-    if(e.type==='pointerup'&&target!==index)reorder(index,target);
+    const bounds=dropWithin?container.getBoundingClientRect():null;
+    const within=!bounds || (e.clientX>=bounds.left && e.clientX<=bounds.right && e.clientY>=bounds.top && e.clientY<=bounds.bottom);
+    if(e.type==='pointerup'&&within&&target!==index)reorder(index,target);
   };
 }

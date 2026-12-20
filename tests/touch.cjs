@@ -57,6 +57,14 @@ async function test(){
   assert.deepEqual(await sources(),before);
   assert.deepEqual(await rows(),['第 1 行 · 2 张','第 2 行 · 1 张']);
   console.log('per-row counts, cross-row photo drag and whole-row drag passed');
+  await page.locator('#stage').evaluate(el=>el.scrollIntoView({block:'center'}));
+  await moveBetween('.previewTarget >> nth=0','.previewTarget >> nth=2');
+  assert.deepEqual(await sources(),[before[1],before[2],before[0]]);
+  assert.deepEqual(await rows(),['第 1 行 · 2 张','第 2 行 · 1 张']);
+  await page.tap('.previewTarget >> nth=0');
+  await page.waitForSelector('#viewer[open]');
+  await page.tap('#back');
+  console.log('direct collage preview drag and tap to enlarge passed');
   await page.tap('#make');await page.waitForSelector('#viewer[open]');
   const r=await page.locator('#viewport').boundingBox();
   const cy=r.y+r.height/2;

@@ -95,9 +95,10 @@
 <div id="editor" hidden>
   <div class="stage" id="stage">
     <canvas id="preview" aria-label="拼图预览"></canvas>
+    <div id="previewTargets" role="group" aria-label="长按预览照片拖动换位" hidden></div>
     <button id="expand" class="round" aria-label="放大预览"><svg><use href="#full"/></svg></button>
   </div>
-  <div class="photoHead"><strong id="count"></strong><small id="how">长按排序，轻点替换</small>
+  <div class="photoHead"><strong id="count"></strong><small id="how">预览图可长按拖动</small>
   <button id="clear" class="muted tap"><svg><use href="#bin"/></svg>清空</button></div>
   <div class="photos"><button id="append" aria-label="追加照片"><svg><use href="#plus"/></svg><span>添加</span></button>
     <div id="strip" aria-label="照片顺序"></div>

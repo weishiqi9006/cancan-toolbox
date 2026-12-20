@@ -8,7 +8,8 @@ const $=id=>document.getElementById(id);
 const mobile=navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches || /Mobile|Android/i.test(navigator.userAgent);
 const low=navigator.deviceMemory && navigator.deviceMemory<=3;
 let items=[], options={...defaults}, format='png', plan=null, job=null, toastTimer;
-const picker=$('picker'),preview=$('preview'),busy=$('busy');
+const picker=$('picker'),preview=$('preview'),busy=$('busy'),previewTargets=$('previewTargets');
+const stage=$('stage');
 
 $('pick').onclick=$('append').onclick=()=>picker.click();
 picker.onchange=()=>{const list=[...picker.files];picker.value='';add(list);};
@@ -122,6 +123,43 @@ $('clear').onclick=async()=>{
   }
 };
 
+function sizePreviewTargets(){
+  if(previewTargets.hidden)return;
+  const p=preview.getBoundingClientRect(),s=stage.getBoundingClientRect();
+  const scale=Math.min(p.width/preview.width,p.height/preview.height);
+  const width=preview.width*scale,height=preview.height*scale;
+  Object.assign(previewTargets.style,{
+    left:(p.left-s.left+(p.width-width)/2)+'px',
+    top:(p.top-s.top+(p.height-height)/2)+'px',width:width+'px',height:height+'px'
+  });
+}
+if(typeof ResizeObserver==='function'){
+  const observer=new ResizeObserver(sizePreviewTargets);
+  observer.observe(stage);observer.observe(preview);
+}else window.addEventListener('resize',sizePreviewTargets);
+function renderPreviewTargets(){
+  previewTargets.replaceChildren();
+  previewTargets.hidden=items.length<2;
+  if(previewTargets.hidden)return;
+  plan.boxes.forEach((box,index)=>{
+    const button=document.createElement('button');button.type='button';button.className='previewTarget';
+    button.setAttribute('aria-label','预览第 '+(index+1)+' 张照片，长按拖动');
+    Object.assign(button.style,{
+      left:100*box.left/plan.width+'%',top:100*box.top/plan.height+'%',
+      width:100*plan.W/plan.width+'%',height:100*plan.H/plan.height+'%'
+    });
+    button.onclick=e=>{if(e.detail===0 || !button.suppress)show({items,plan,preview,mobile});};
+    bindDrag(button,index,movePhoto,{
+      container:previewTargets,selector:'.previewTarget',dropWithin:true,passVertical:true,
+      makeGhost:()=>{
+        const img=document.createElement('img');
+        img.className='previewGhost';img.src=items[index].thumb;img.alt='';return img;
+      }
+    });
+    previewTargets.append(button);
+  });
+  sizePreviewTargets();
+}
 function draw(p){
   const s=Math.min(1,2048/p.width,2048/p.height,Math.sqrt(2400000/(p.width*p.height)));
   preview.width=Math.max(1,Math.round(p.width*s));
@@ -206,10 +244,11 @@ function update(forceRows=false){
     $(key).style.setProperty('--fill',100*options[key]/Number($(key).max)+'%');
     document.querySelector('output[for="'+key+'"]').textContent=options[key]+'%';
   }
-  if(!items.length){renderRows();return;}
+  if(!items.length){renderRows();renderPreviewTargets();return;}
   plan=layout(items,options);
   renderRows(forceRows);
   draw(plan);
+  renderPreviewTargets();
   const limited=budget(plan,format,mobile,low)<1;
   $('target').classList.toggle('warn',limited);
   const arrangement=options.mode==='rows' ? plan.rows+' 行 · 共 '+items.length+' 张' : plan.rows+' 行 × '+plan.cols+' 列';
