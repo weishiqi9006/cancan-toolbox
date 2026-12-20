@@ -4,7 +4,7 @@ const url=process.env.BASE_URL||'http://127.0.0.1:4177/cancan-toolbox/';
 const files=['docs/assets/island.webp','docs/assets/lagoon.webp','docs/assets/icon-180.png'];
 let browser;
 async function test(){
-  browser=await chromium.launch(process.env.NO_EDGE?{}:{channel:'msedge'});
+  browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:process.env.NO_EDGE?{}:{channel:'msedge'});
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
   const page=await context.newPage();
   page.setDefaultTimeout(12000);
@@ -31,6 +31,17 @@ async function test(){
   await page.waitForTimeout(110);await touch('touchEnd',[]);await page.waitForTimeout(240);
   assert.deepEqual(await sources(),[before[1],before[2],before[0]]);
   console.log('file pickers, long press drag passed');
+  await page.tap('#setRows');
+  const rows=()=>page.locator('.rowCount > span').allTextContents();
+  assert.deepEqual(await rows(),['第 1 行 · 3 张']);
+  await page.tap('[aria-label="第 1 行减少一张"]');
+  assert.deepEqual(await rows(),['第 1 行 · 2 张','第 2 行 · 1 张']);
+  await page.tap('[aria-label="第 1 行减少一张"]');
+  await page.tap('[aria-label="第 2 行增加一张"]');
+  assert.deepEqual(await rows(),['第 1 行 · 1 张','第 2 行 · 2 张']);
+  assert.deepEqual(await sources(),[before[1],before[2],before[0]]);
+  assert.match(await page.locator('#target').textContent(),/2 行 · 共 3 张/);
+  console.log('per-row counts and ordered photos passed');
   await page.tap('#make');await page.waitForSelector('#viewer[open]');
   const r=await page.locator('#viewport').boundingBox();
   const cy=r.y+r.height/2;
@@ -44,7 +55,12 @@ async function test(){
   await page.tap('#hold');
   await page.waitForFunction(()=>document.getElementById('holdImage').naturalWidth>0);
   const download=page.waitForEvent('download');
-  await page.tap('#fallbackDownload');assert.ok((await download).suggestedFilename().endsWith('.png'));
+  await page.tap('#fallbackDownload');const saved=await download;
+  assert.ok(saved.suggestedFilename().endsWith('.png'));
+  const sharp=require('sharp');
+  const meta=await sharp(await saved.path()).metadata();
+  const sourcesMeta=await Promise.all(files.map(f=>sharp(f).metadata()));
+  assert.deepEqual([meta.width,meta.height],[2*Math.max(...sourcesMeta.map(m=>m.width)),2*Math.max(...sourcesMeta.map(m=>m.height))]);
   await page.tap('#saveSheet [data-close]');await page.tap('#back');
   await page.tap('#toggle');await page.locator('#color').fill('#bee4ef');
   assert.ok(await page.locator('.rainbow').evaluate(n=>n.classList.contains('chosen')));
@@ -81,5 +97,3 @@ async function test(){
   console.log('PASS');
 }
 test().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{await browser?.close()});
-
-

@@ -357,3 +357,12 @@ dialog p{font-size:.94rem;line-height:1.7;color:#54728d;margin-top:8px}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
+
+/* Per-row layout controls stay near the sortable thumbnails. */
+#setRows{margin-top:10px;min-height:44px;padding:0 12px}
+#setRows[aria-expanded=true]{background:#e8f5ff;color:#125693;border-radius:10px}
+#rowControls{margin-top:8px;padding:10px 12px;border:1px solid #c9e2f5;border-radius:12px;background:#f4faff}
+#rowControls p{margin:0 0 6px;font-size:.88rem}
+.rowCount{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 0}
+.rowCount .stepper button{min-width:44px;min-height:44px}
+#modes button:last-child{grid-column:auto}

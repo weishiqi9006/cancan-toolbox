@@ -105,7 +105,7 @@ function refresh(){
 }
 $('clear').onclick=async()=>{
   if(await ask('清空所有照片？','这只会移除当前拼图中的照片，不会删除相册原图。','清空')){
-    items.forEach(disposeItem);items=[];refresh();
+    items.forEach(disposeItem);items=[];delete options.rowCounts;refresh();
   }
 };
 
@@ -120,6 +120,43 @@ function draw(p){
   ctx.imageSmoothingQuality='high';
   items.forEach((item,i)=>drawPhoto(ctx,item.small,p,i));
 }
+function renderRows(){
+  const panel=$('rowControls'), controls=$('rowCounts');
+  const enabled=options.mode==='rows' && !!items.length;
+  panel.hidden=!enabled;
+  $('setRows').setAttribute('aria-expanded',String(enabled));
+  const counts=enabled?plan.rowCounts:[];
+  const key=counts.join(',');
+  if(controls.dataset.counts===key)return;
+  controls.dataset.counts=key;
+  controls.replaceChildren();
+  let used=0;
+  counts.forEach((n,i)=>{
+    used+=n;
+    const line=document.createElement('div');line.className='rowCount';
+    const label=document.createElement('span');label.textContent='第 '+(i+1)+' 行 · '+n+' 张';
+    const stepper=document.createElement('div');stepper.className='stepper';
+    for(const delta of [-1,1]){
+      const b=document.createElement('button');b.type='button';
+      b.textContent=delta<0?'−':'+';
+      b.setAttribute('aria-label','第 '+(i+1)+' 行'+(delta<0?'减少':'增加')+'一张');
+      b.disabled=delta<0?n<=1:used>=items.length;
+      b.onclick=()=>{
+        options.rowCounts=[...plan.rowCounts];
+        options.rowCounts[i]+=delta;
+        update();
+        const renewed=controls.children[i]?.querySelectorAll('button')[delta<0?0:1];
+        if(renewed && !renewed.disabled)renewed.focus({preventScroll:true});
+      };
+      stepper.append(b);
+    }
+    line.append(label,stepper);controls.append(line);
+  });
+}
+$('setRows').onclick=()=>{
+  options.mode=options.mode==='rows'?'auto':'rows';
+  update();
+};
 function update(){
   for(const key of ['mode','fit','format','color','quality']){
     document.querySelectorAll('[data-'+key+']').forEach(b=>{
@@ -140,12 +177,14 @@ function update(){
     $(key).style.setProperty('--fill',100*options[key]/Number($(key).max)+'%');
     document.querySelector('output[for="'+key+'"]').textContent=options[key]+'%';
   }
-  if(!items.length)return;
+  if(!items.length){renderRows();return;}
   plan=layout(items,options);
+  renderRows();
   draw(plan);
   const limited=budget(plan,format,mobile,low)<1;
   $('target').classList.toggle('warn',limited);
-  $('target').textContent=plan.rows+' 行 × '+plan.cols+' 列 · 预计 '+sizeLabel(plan)+' 像素'+(limited?'（超出建议尺寸）':'');
+  const arrangement=options.mode==='rows' ? plan.rows+' 行 · 共 '+items.length+' 张' : plan.rows+' 行 × '+plan.cols+' 列';
+  $('target').textContent=arrangement+' · 预计 '+sizeLabel(plan)+' 像素'+(limited?'（超出建议尺寸）':'');
 }
 $('toggle').onclick=()=>{
   const opening=$('options').hidden;
@@ -232,4 +271,3 @@ $('another').onclick=async()=>{
 window.addEventListener('pagehide',e=>{
   if(!e.persisted){job?.abort();items.forEach(disposeItem);items=[];}
 });
-

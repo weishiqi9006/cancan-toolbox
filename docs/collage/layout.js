@@ -31,7 +31,14 @@ export function layout(items, options, scale = 1) {
   const w = items.reduce((a, p) => Math.max(a, p.w), 0);
   const h = items.reduce((a, p) => Math.max(a, p.h), 0);
   const ratio = Math.exp(items.reduce((s, item) => s + Math.log(item.w/item.h), 0) / items.length);
-  const cols = columns(items.length, Math.min(2.5,Math.max(.4,ratio)), o), rows = Math.ceil(items.length / cols);
+  const standardCols = columns(items.length, Math.min(2.5,Math.max(.4,ratio)), o);
+  const rowCounts = [];
+  for(let remaining=items.length;remaining>0;){
+    const requested=o.mode==='rows' ? (Math.floor(o.rowCounts?.[rowCounts.length])||3) : standardCols;
+    const count=Math.min(remaining,Math.max(1,requested));
+    rowCounts.push(count);remaining-=count;
+  }
+  const cols=rowCounts.reduce((max,n)=>Math.max(max,n),1), rows=rowCounts.length;
   const longest = Math.max(cols*w + (cols-1)*Math.round(Math.min(w,h)*o.gap/100),
                            rows*h + (rows-1)*Math.round(Math.min(w,h)*o.gap/100))
                  + 2*Math.round(Math.min(w,h)*o.edge/100);
@@ -42,17 +49,17 @@ export function layout(items, options, scale = 1) {
   const edge = Math.round(Math.min(W,H)*o.edge/100);
   const width = cols*W + (cols-1)*gap + 2*edge;
   const height = rows*H + (rows-1)*gap + 2*edge;
-  const boxes = items.map(({w,h}, i) => {
-    const row = Math.floor(i/cols);
-    const count = Math.min(cols,items.length-row*cols);
-    const offset = Math.floor((cols-count)*(W+gap)/2);
-    const left = edge + offset + (i%cols)*(W+gap), top = edge + row*(H+gap);
+  let row=0, column=0;
+  const boxes = items.map(({w,h}) => {
+    const offset = Math.floor((cols-rowCounts[row])*(W+gap)/2);
+    const left = edge + offset + column*(W+gap), top = edge + row*(H+gap);
+    if(++column===rowCounts[row]){row++;column=0;}
     const factor = o.fit === 'cover' ? Math.max(W/w,H/h) : Math.min(W/w,H/h);
     const dw = Math.max(1,Math.round(w*factor)), dh = Math.max(1,Math.round(h*factor));
     const x = left+Math.floor((W-dw)/2), y = top+Math.floor((H-dh)/2);
     return {left,top,x,y,dw,dh};
   });
-  return {cols,rows,W,H,gap,edge,width,height,boxes,color:o.color,radius:o.radius};
+  return {cols,rows,rowCounts,W,H,gap,edge,width,height,boxes,color:o.color,radius:o.radius};
 }
 
 // Keep draw coordinates stable across strips, including on crop boundaries.
